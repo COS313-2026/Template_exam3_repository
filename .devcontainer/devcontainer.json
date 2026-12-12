@@ -1,0 +1,47 @@
+{
+    "name": "COS313 - Exam 3 Polyglot Workspace",
+    "dockerComposeFile": "docker-compose.yml",
+    "service": "app",
+    "workspaceFolder": "/workspace",
+    "forwardPorts": [
+        5432,
+        27017
+    ],
+    "portsAttributes": {
+        "5432": {
+            "label": "PostgreSQL (sports_db)",
+            "onAutoForward": "silent"
+        },
+        "27017": {
+            "label": "MongoDB (exam3_nosql)",
+            "onAutoForward": "silent"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "mtxr.sqltools",
+                "mtxr.sqltools-driver-pg",
+                "mongodb.mongodb-vscode",
+                "ms-python.python"
+            ],
+            "settings": {
+                "chat.disableAIFeatures": true,
+                "github.copilot.enable": {
+                    "*": false
+                },
+                "github.copilot.editor.enableAutoCompletions": false,
+                "editor.inlineSuggest.enabled": false
+            }
+        }
+    },
+    "postCreateCommand": "bash .devcontainer/setup_db.sh",
+    "remoteUser": "vscode",
+    "containerEnv": {
+        "PGHOST": "localhost",
+        "PGPORT": "5432",
+        "PGUSER": "admin",
+        "PGPASSWORD": "LeaguePassword2026",
+        "PGDATABASE": "sports_db"
+    }
+}

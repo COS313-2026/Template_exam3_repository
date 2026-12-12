@@ -1,0 +1,11 @@
+# Operating System Files
+.DS_Store
+Thumbs.db
+*.tmp
+
+# VS Code History
+.history/
+
+# Python Bytecode
+__pycache__/
+*.pyc

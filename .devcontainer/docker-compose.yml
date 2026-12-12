@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu
+    volumes:
+      - ..:/workspace:cached
+    command: sleep infinity
+    network_mode: service:db
+    environment:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: admin
+      PGPASSWORD: LeaguePassword2026
+      PGDATABASE: sports_db
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: LeaguePassword2026
+      POSTGRES_DB: sports_db
+    extra_hosts:
+      - "api.githubcopilot.com:127.0.0.1"
+      - "api.individual.githubcopilot.com:127.0.0.1"
+      - "api.business.githubcopilot.com:127.0.0.1"
+      - "api.enterprise.githubcopilot.com:127.0.0.1"
+      - "copilot-proxy.githubusercontent.com:127.0.0.1"
+      - "copilot-telemetry.githubusercontent.com:127.0.0.1"
+
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    network_mode: service:db
+    command: mongod --wiredTigerCacheSizeGB 0.5
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
