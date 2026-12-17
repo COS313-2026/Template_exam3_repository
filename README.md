@@ -6,28 +6,51 @@
 
 ---
 
-## Pre-Exam Environment Health Check
+## Exam Files & Permitted References
 
-Once your Codespace finishes building and your terminal prompt appears, run these three quick commands to verify all exam tools are operational:
+* **Part 1 — Theory Exam (45 Points):** [`EXAM_3_THEORY.md`](EXAM_3_THEORY.md)
+* **Part 2 — Practical Exam (55 Points):** [`EXAM_3_PRACTICAL.md`](EXAM_3_PRACTICAL.md)
+* **Permitted Reference Materials:**
+  * [`EXAM_3_DATA_DICTIONARY.md`](EXAM_3_DATA_DICTIONARY.md) — Schema & document definitions
+  * [`EXAM_3_SYNTAX_REFERENCE.md`](EXAM_3_SYNTAX_REFERENCE.md) — Official 1-page abstract syntax reference
+* **Part 2 Starter Files:**
+  * [`exam3_mongo.mongodb.js`](exam3_mongo.mongodb.js) — Task 1 (MongoDB Querying & Schema Governance)
+  * [`exam3_sql.sql`](exam3_sql.sql) — Task 2A (PostgreSQL Stored Procedure & Audit Trigger)
+  * [`exam3_app.py`](exam3_app.py) — Task 2B (Safe Python Reporting & Procedure Execution)
 
-```bash
-# 1. Verify PostgreSQL
-psql -h localhost -U admin -d sports_db -c "SELECT 1 AS postgres_ready;"
-
-# 2. Verify MongoDB
-mongosh exam3_nosql --quiet --eval "print('mongo_ready:', db.runCommand({ ping: 1 }).ok);"
-
-# 3. Verify Python + psycopg2
-python -c "import psycopg2; print('psycopg2_ready:', psycopg2.__version__)"
-```
+*(Reminder: Accessing past semester repositories, labs, homework, weekly cheat sheets, external notes, AI assistants, or web search is strictly prohibited during the exam.)*
 
 ---
 
-## Pre-Exam Warmup & Reference Materials
+## Pre-Exam Database Setup (Safe to Re-Run)
 
-1. **Permitted Reference Material** *(included here so you can preview it ahead of time)*:
-   - [`EXAM_3_SYNTAX_REFERENCE.md`](EXAM_3_SYNTAX_REFERENCE.md) — Official 1-page abstract syntax reference
-2. **Exam-Day Release:**
-   - The **Exam 3 Data Dictionary**, exam prompts, seed scripts, and starter files will be added to this repository on exam day.
-   - Once your three health checks above succeed, your Codespace is ready for Exam 3!
-   - *(Reminder: During the exam, accessing past semester repos, labs, homework, weekly cheat sheets, external notes, AI tools, or web search is strictly prohibited.)*
+Once your Codespace terminal is ready, initialize both **NovaMart Retail & Fulfillment** exam databases:
+
+```bash
+mongosh exam3_nosql < seed_exam3_mongo.js
+psql -h localhost -U admin -d sports_db -f novamart_db.sql
+```
+
+*(If you already launched this Codespace before exam day, run `git pull` first to download the exam files.)*
+
+---
+
+## Output Capture & Submission Commands
+
+When finished with Part 2, capture clean execution outputs from your Codespaces terminal before uploading to Moodle:
+
+```bash
+# Task 1 (MongoDB)
+mongosh exam3_nosql < seed_exam3_mongo.js
+mongosh --quiet exam3_nosql --file exam3_mongo.mongodb.js > exam3_mongo_output.txt 2>&1
+
+# Task 2 (PostgreSQL + Python)
+psql -h localhost -U admin -d sports_db -f novamart_db.sql
+psql -h localhost -U admin -d sports_db -a -f exam3_sql.sql > exam3_sql_output.txt 2>&1
+python exam3_app.py > exam3_app_output.txt 2>&1
+```
+
+Upload to Moodle:
+1. Part 1 Theory answers (`EXAM_3_THEORY.md` or Moodle submission per instructor directions)
+2. Part 2 Solution files: `exam3_mongo.mongodb.js`, `exam3_sql.sql`, `exam3_app.py`
+3. Part 2 Output logs: `exam3_mongo_output.txt`, `exam3_sql_output.txt`, `exam3_app_output.txt`
