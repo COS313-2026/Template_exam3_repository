@@ -9,7 +9,7 @@
 ---
 
 ```text
-STUDENT NAME: [Type Your Full Name]
+STUDENT NAME: [Crecencio Yennie]
 STUDENT ID:   [Type Your Student ID]
 ```
 
@@ -31,11 +31,20 @@ NovaMart Retail is designing two brand-new backend features:
 **Your Answer:**
 1. **Engine Recommendations:**
    - **Feature A:**
+     PostgreSQL (Relational) - PostgreSQL is designed to handle ACID-compliant transactions across multiple tables. Atomicity guarantees that all four database updates succeed together or, if one fails, the entire transaction is rolled back, maintaining data integrity.
+     
    - **Feature B:**
+      MongoDB (Document) - MongoDB uses a flexible document schema that allows products to have different attributes without requiring a predefined table structure. Product specifications can be stored as nested documents and retrieved together in a single query.
+     
 2. **Embed vs. Reference:**
    - **5–10 In-Store Services:**
+      Embed. The list is small, bounded, and directly related to the store profile. Embedding allows the application to retreive the store information and its services together without additional queries.
+     
    - **50,000+ Daily Foot-Traffic Sensor Logs:**
+     Reference. The sensor logs are continuously growing and could eventually exceed MongoDB's document size limit if embedded. Storing them in a separate collection with a reference to the store ID allows the logs to grow independently.
+     
 3. **Object-Relational Impedance Mismatch:**
+   Object-Relational Impedance Mismatch occurs because object-oriented programming languages represent data using objects and nested relationships, while relational databases store data in tables, rows, and columns. This creates extra work for developers because they must write additional mapping logic or use an Object-Relational Mapping tool to translate between the two structures. 
 
 ---
 
@@ -52,10 +61,18 @@ For the past year, three different teams (the customer portal, the returns-desk 
 
 **Your Answer:**
 1. **Database Engine vs. Application-Only Validation (Two Reasons):**
+     Consistent enforcement: Database-level validation enforces the same rules across all three applications, regardless of which programming language or client is being used. Python validation would not prevent the returns-desk scanner or customer portal from inserting invalid documents.
+   Protection against developer errors: Database-level validation prevents malformed documents from being stored even if a developer forgets to implement validation checks or introduces a bug into the application code.
+   
 2. **Rollout Settings:**
    - **Scenario 1 (`validationLevel`):**
+     moderate. Moderate validation enforces schema requirements on all new inserts and updates to existing valid documents to be updated without requiring them to immediately meet the new schema requirements.
+     
    - **Scenario 2 (`validationAction`):**
+     warn. The warn setting allows documents that fail validation to be written to the database while recording validation failures in the database server log. This allows engineering to investigate malformed documents without interrupting live operations.
+     
 3. **Integrity Guarantee `$jsonSchema` Cannot Enforce:**
+   Referential integrity (foreign key constraints). MongoDB's $jsonSchema cannot independently guarantee that a referenced ID exists in another collection, whereas PostgreSQL can enforce this relationship through foreign key constraints. 
 
 ---
 
@@ -78,8 +95,16 @@ conn.commit()
 
 **Your Answer:**
 1. **Two Problems with the Client-Side Loop:**
+   Network latency: Each individual UPDATE requires a network round trip. With 50,000 updates and a 5 ms connection, the script would spend over 4 minutes on network latency alone. 
+   Unnecessary resource consumption: Fetching all 50,000 rows into Python consumes application memory and network bandwidth. PostgreSQL must also process 50,0000 individual UPDATE statements instead of executing one efficient, set-based operation. 
+   
 2. **Stored Procedure vs. User-Defined Function:**
+   Stored Procedure. PostgreSQL stored procedures can manage transactions intentionally using COMMIT and ROLLBACK when invoked through an eligible CALL statement. User-defined functions cannot independently commit or rollback transactions, making a stored procedure necessary for committing progress every 10,000 rows. 
+   
 3. **Database Trigger vs. Application-Level Audit Insert:**
+   A database trigger automatically executes whenever stock_qty changes and can capture the exact before-and-after values using OLD.stock_qty and NEW.stock_qty.
+   a) Partial-failure safety: The inventory update and audit insertion occur within the same transaction. If either operation fails, both are rolled back. This eliminates the possibility of a committed inventory change without its corresponding audit record due to a Python process crashing between statements. 
+   b) Other database access paths: A trigger executes regardless of which application performs the update. For example, if a database administrator manually updates inventory through a SQL terminal, the trigger still creates the audit record. 
 
 ---
 
@@ -101,15 +126,24 @@ results = cur.fetchall()
 **Your Answer:**
 1. **Attack Analysis:**
    - **Exact SQL `WHERE` Clause Received:**
+     WHERE loyalty_tier = '' OR 'a'='a';
+     
    - **Rows Returned:**
+     All rows in the customers table are returned because 'a'='a' always evaluates to TRUE, regardless of the customer's loyalty tier.
+     
    - **Security Vulnerability Name:**
+     SQL Injection (SQLi)
 2. **Safe Rewrite & Why It Works:**
 ```python
 # Rewrite query and cur.execute(...) safely here:
-
+query = "SELECT full_name, email FROM customers WHERE loyalty_tier = %s;"
+cur.execute(query, (user_input,))
 ```
    - **Explanation:**
+     Parameterized queries separate the SQL statement from the user-supplied value. Psycopg2 safely handles the input as a literal data value rather than executable SQL code, preventing the user from manipulating the query's intended logic.
 3. **Why the Update Disappeared & ACID Property Protected:**
+     By default, psycopg2 operates with autocommit disabled. Because the connection was closed before conn.commit() was called, PostgreSQL rolled back the uncommitted transaction.
+     This protects Atomicity, which guarantees that a transaction is either fully committed or has no permanent effect on the database. 
 
 ---
 
@@ -126,8 +160,20 @@ Because *"customer honesty"* is not a column in the database, developers trained
 
 **Your Answer:**
 1. **Data vs. Knowledge & Understanding:**
+  Data consists of recorded facts or observations, such as a customer's lifetime spending. Passing schema and constraint checks only confirms that the data follows the database's structural rules, not that the conclusions drawn from it are true.
+   Knowledge, understood as justified true belief, requires a belief to be true and supported by sufficient justification. The model's 93% accuracy does not establish knowledge about the customer honesty because lifetime spending is not reliable evidence of honesty.
+   Understanding requires recognizing the relationships and reasons behind the data. The model fails to understand that customers may spend less because they are new shoppers or have financial limitations rather than because they are dishonest.
+   
 2. **Smooth Consistency vs. Real-World Truth:**
+   Coherentism evaluates beliefs based on how consistently they fit within a larger system of beliefs. However, internal consistency does not necessarily guarantee that those beliefs correspond to reality.
+   NovaMart's model can produce consistent predictions based on customer spending while relying on the flawed assumption that higher spending indicates greater honesty. Even if the model accurately predicts its chosen proxy label, that does not mean it accurately identifies honest customers.
+   
 3. **Two Intellectual Virtues & One Concrete Guardrail:**
    - **Virtue 1:**
+      Intellectual Humility: As an engineer, I must recognize the limitations of the data and acknowledge that a 93% accuracy rate does not mean we have successfully measured customer honesty.
+     
    - **Virtue 2:**
+      Intellectual Courage: I must be willing to challenge the assumptions made by developers and management, even if doing so delays deployment or creates disagreement within the engineering team.
+     
    - **Concrete Guardrail:**
+      I would require human review before denying a legitimate refund request based on the model's prediction. Lifetime spending should not be sufficient grounds for denying a refund. This would help prevent customers form being unfairly penalized based on their financial circumstances and ensure that refund decisions are supported by relevant evidence rather than an unreliable assumption.
